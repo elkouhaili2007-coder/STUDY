@@ -91,8 +91,10 @@ const allc=()=>S.subs.flatMap(s=>s.ch);
 const days=d=>Math.round((new Date(d+"T00:00")-new Date(today()+"T00:00"))/864e5);
 const bar=p=>`<div class="bar"><i style="width:${p}%"></i></div>`;
 let V="home";
-const tabs=[["home","⌂","Accueil"],["prog","▤","Programme"],["plan","▦","Planning"],["focus","◷","Focus"],["exam","★","Concours"],["ai","✦","IA"]];
+const tabs=[["home","⌂","Accueil"],["prog","▤","Programme"],["plan","▦","Planning"],["exam","★","Concours"]];
 function jl(d){const n=days(d);return n<0?"Passé":n==0?"Aujourd’hui":"J-"+n}
+function bk(){const j=JSON.stringify(S);(navigator.clipboard?navigator.clipboard.writeText(j):Promise.reject()).then(()=>alert("Sauvegarde copiée. Colle-la dans Notes."),()=>prompt("Copie ce texte :",j))}
+function rs(){const j=prompt("Colle ta sauvegarde ici :");if(!j)return;try{const o=JSON.parse(j);if(!o.subs)throw 0;S=o;save();render()}catch(e){alert("Sauvegarde invalide")}}
 const H={
 home(){const tt=S.tasks.filter(t=>t.date==today()),dn=tt.filter(t=>t.done).length,ex=S.cc&&S.cc.d&&days(S.cc.d)>=0?{m:"Concours",d:S.cc.d}:null,p=pc(allc());
 const nx=S.subs.flatMap(s=>s.ch.filter(c=>c.s<2).map(c=>[s.n,c.t])).slice(0,3);
@@ -100,7 +102,8 @@ return`<div class="k">ESPACE ÉTUDIANT · MP</div><h1>Bonjour, prêt à progress
 <div class="card hero"><div class="mu">Avancement du programme</div><b style="font-size:34px">${p}%</b>${bar(p).replace("var(--in)","rgba(255,255,255,.25)").replace("var(--ac)","#fff")}<div class="mu">${allc().filter(c=>c.s>=2).length} chapitres sur ${allc().length} maîtrisés</div></div>
 <div class="grid"><div class="st"><b>${dn}/${tt.length}</b><span class="mu">Tâches</span></div><div class="st"><b>${S.focus[today()]||0}m</b><span class="mu">Focus</span></div><div class="st"><b>${ex?jl(ex.d):"–"}</b><span class="mu">Concours</span></div></div>
 ${ex?`<h2>Préparation au concours</h2><div class="card sh"><div><b>${esc(ex.m)}</b><div class="mu">${ex.d}</div></div><span class="cd">${jl(ex.d)}</span></div>`:""}
-<h2>À travailler en priorité</h2><div class="card">${nx.map(x=>`<div class="row"><div class="t"><b>${esc(x[1])}</b><div class="mu">${esc(x[0])}</div></div></div>`).join("")||'<span class="mu">Tout est maîtrisé, bravo !</span>'}</div>`},
+<h2>À travailler en priorité</h2><div class="card">${nx.map(x=>`<div class="row"><div class="t"><b>${esc(x[1])}</b><div class="mu">${esc(x[0])}</div></div></div>`).join("")||'<span class="mu">Tout est maîtrisé, bravo !</span>'}</div>
+<h2>Sauvegarde</h2><div class="card"><div class="mu" style="margin-bottom:10px">Tes données sont enregistrées sur ce téléphone. Copie une sauvegarde et colle-la dans Notes pour ne rien perdre.</div><div class="f"><button class="pill" onclick="bk()">Copier la sauvegarde</button><button class="pill" onclick="rs()">Restaurer</button></div></div>`},
 prog(){return`<div class="k">PROGRAMME</div><h1>Mes matières</h1><p class="mu">Touche l’état d’un chapitre pour le faire avancer : À faire, En cours, Compris, Révisé.</p>
 ${S.subs.map(s=>`<div class="card"><div class="sh"><b>${esc(s.n)}</b><span><span class="cd">${pc(s.ch)}%</span><button class="x" data-a="ds" data-i="${s.id}">✕</button></span></div>${bar(pc(s.ch))}
 ${s.ch.map(c=>`<div class="row"><div class="t">${esc(c.t)}</div><button class="pill" style="background:${SC[c.s]}" data-a="cy" data-i="${c.id}">${SL[c.s]}</button><button class="x" data-a="dc" data-i="${c.id}">✕</button></div>`).join("")}
