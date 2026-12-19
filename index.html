@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>MP Intelligence</title>
 <meta name="claude:search" content="Application d’étude pour étudiant en classe préparatoire MP. Elle contient le programme par matière et chapitre avec suivi d’avancement, le compte à rebours du concours avec les phases de préparation, un programme pour chaque jour de la semaine adapté à l’emploi du temps de cours, un planning du jour un minuteur Pomodoro et un assistant IA (général, professeur, quiz, plan de révision, résumé de cours). Style sombre et bleu, proche d’un tableau de bord d’étudiant.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-title" content="STUDY">
@@ -51,6 +51,12 @@ nav button.on{color:var(--ac);font-weight:700}
 .hero .bar{background:#0a0a0a22!important}.hero .bar i{background:#0a0a0a!important}
 .b,[style*="background:var(--ac)"]{color:#0a0a0a!important}
 nav button.on{color:#fff}
+
+/* anti-zoom / écran fixe */
+html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+input,select,textarea{font-size:16px!important;touch-action:manipulation}
+button,nav,.card,.st{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
 </style>
 </head>
 <body>
@@ -222,5 +228,6 @@ const a=e.target.closest("[data-a]");if(!a)return;const r=A[a.dataset.a](a.datas
 document.addEventListener("change",e=>{const i=e.target.dataset.ed;if(i){S.exams.find(x=>x.id==i).d=e.target.value;save();render()}});
 render();
 </script>
+<script>["gesturestart","gesturechange","gestureend"].forEach(e=>document.addEventListener(e,x=>x.preventDefault()));let _t=0;document.addEventListener("touchend",x=>{const n=Date.now();if(n-_t<350)x.preventDefault();_t=n},{passive:false});</script>
 </body>
 </html>
