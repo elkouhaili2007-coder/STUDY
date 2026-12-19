@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>MP Intelligence</title>
+<meta name="claude:search" content="Application d’étude pour étudiant en classe préparatoire MP. Elle contient le programme par matière et chapitre avec suivi d’avancement, le compte à rebours du concours avec les phases de préparation, un programme pour chaque jour de la semaine adapté à l’emploi du temps de cours, un planning du jour un minuteur Pomodoro et un assistant IA (général, professeur, quiz, plan de révision, résumé de cours). Style sombre et bleu, proche d’un tableau de bord d’étudiant.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-title" content="STUDY">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{--bg:#000;--card:#0f0f12;--tx:#f2f4f8;--mu:#8d96a6;--ac:#4f8cff;--bd:#23252b;--in:#17181c;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+main{max-width:560px;margin:0 auto;padding:18px 16px 110px}
+h1{font-size:24px;margin:2px 0 4px}h2{font-size:16px;margin:22px 0 10px}
+.k{font-size:11px;letter-spacing:.14em;color:var(--ac);font-weight:700}
+.mu{color:var(--mu);font-size:13px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin-bottom:12px}
+.hero{background:linear-gradient(135deg,#2f6bff,#1b3a8a);color:#fff;border:0}
+.hero .mu{color:#cfe0ff}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.st{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;text-align:center}
+.st b{display:block;font-size:22px}
+.bar{height:8px;background:var(--in);border-radius:9px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--ac);border-radius:9px}
+.row{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--bd)}
+.row:first-of-type{border-top:0}
+.row .t{flex:1;min-width:0}
+input,select{width:100%;background:var(--in);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:10px;font:inherit}
+.f{display:flex;gap:8px;margin-top:8px}
+button{font:inherit;cursor:pointer}
+.b{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:600;white-space:nowrap}
+.g{background:var(--in);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:10px 14px}
+.x{background:none;border:0;color:var(--mu);font-size:16px;padding:4px 8px}
+.pill{border:0;border-radius:20px;padding:5px 11px;font-size:12px;font-weight:700;color:#fff;white-space:nowrap}
+.sh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tm{font-size:64px;font-weight:800;text-align:center;letter-spacing:2px;margin:10px 0;font-variant-numeric:tabular-nums}
+.cd{font-weight:800;color:var(--ac);white-space:nowrap}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
+nav button{flex:1;background:none;border:0;color:var(--mu);font-size:11px;padding:6px 0}
+nav button span{display:block;font-size:19px}
+nav button.on{color:var(--ac);font-weight:700}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+const $=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,8);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const SL=["À faire","En cours","Compris","Révisé"],SC=["#94a3b8","#f59e0b","#3b82f6","#22c55e"];
+function def(){const m={
+"Mathématiques":["Nombres complexes","Fonctions usuelles","Suites réelles","Limites et continuité","Dérivation","Intégration","Algèbre linéaire","Dénombrement","Probabilités"],
+"Physique":["Optique géométrique","Cinématique","Dynamique du point","Énergie mécanique","Oscillateurs","Électrocinétique","Thermodynamique"],
+"Chimie":["Atomistique","Cinétique chimique","Thermochimie","Solutions aqueuses","Oxydoréduction"],
+"Informatique":["Bases de Python","Algorithmique","Listes et tableaux","Récursivité","Bases de données"],
+"Sciences industrielles":["Systèmes asservis","Cinématique des solides","Statique","Logique combinatoire"]};
+return{subs:Object.keys(m).map(n=>({id:uid(),n,ch:m[n].map(t=>({id:uid(),t,s:0}))})),exams:[],tasks:[],focus:{}}}
+let S;try{S=JSON.parse(localStorage.getItem("mpi2"))}catch(e){}
+if(!S||!S.subs)S=def();
+const save=()=>{try{localStorage.setItem("mpi2",JSON.stringify(S))}catch(e){}};
+if(!S.v4){S.v4=1;const mp={"Mathématiques":"Maths","Physique":"PC","Chimie":"PC","Informatique":"Info","Sciences industrielles":"SI"},ns={},o=["Maths","PC","SI","Français","Traduction","Anglais","Info"];
+S.subs.forEach(s=>{const n=mp[s.n]||s.n;(ns[n]=ns[n]||{id:s.id,n,ch:[]}).ch.push(...s.ch)});
+o.forEach(n=>{if(!ns[n])ns[n]={id:uid(),n,ch:[]}});
+S.subs=o.map(n=>ns[n]).concat(Object.keys(ns).filter(n=>!o.includes(n)).map(n=>ns[n]));
+if(S.wk)for(const k in S.wk)S.wk[k].forEach(x=>{x.m=mp[x.m]||x.m})}
+const pc=a=>a.length?Math.round(a.reduce((x,c)=>x+c.s,0)/(a.length*3)*100):0;
+const allc=()=>S.subs.flatMap(s=>s.ch);
+const days=d=>Math.round((new Date(d+"T00:00")-new Date(today()+"T00:00"))/864e5);
+const bar=p=>`<div class="bar"><i style="width:${p}%"></i></div>`;
+let V="home";
+const tabs=[["home","⌂","Accueil"],["prog","▤","Programme"],["plan","▦","Planning"],["focus","◷","Focus"],["exam","★","Concours"],["ai","✦","IA"]];
+function jl(d){const n=days(d);return n<0?"Passé":n==0?"Aujourd’hui":"J-"+n}
+const H={
+home(){const tt=S.tasks.filter(t=>t.date==today()),dn=tt.filter(t=>t.done).length,ex=S.cc&&S.cc.d&&days(S.cc.d)>=0?{m:"Concours",d:S.cc.d}:null,p=pc(allc());
+const nx=S.subs.flatMap(s=>s.ch.filter(c=>c.s<2).map(c=>[s.n,c.t])).slice(0,3);
+return`<div class="k">ESPACE ÉTUDIANT · MP</div><h1>Bonjour, prêt à progresser ?</h1>
+<div class="card hero"><div class="mu">Avancement du programme</div><b style="font-size:34px">${p}%</b>${bar(p).replace("var(--in)","rgba(255,255,255,.25)").replace("var(--ac)","#fff")}<div class="mu">${allc().filter(c=>c.s>=2).length} chapitres sur ${allc().length} maîtrisés</div></div>
+<div class="grid"><div class="st"><b>${dn}/${tt.length}</b><span class="mu">Tâches</span></div><div class="st"><b>${S.focus[today()]||0}m</b><span class="mu">Focus</span></div><div class="st"><b>${ex?jl(ex.d):"–"}</b><span class="mu">Concours</span></div></div>
+${ex?`<h2>Préparation au concours</h2><div class="card sh"><div><b>${esc(ex.m)}</b><div class="mu">${ex.d}</div></div><span class="cd">${jl(ex.d)}</span></div>`:""}
+<h2>À travailler en priorité</h2><div class="card">${nx.map(x=>`<div class="row"><div class="t"><b>${esc(x[1])}</b><div class="mu">${esc(x[0])}</div></div></div>`).join("")||'<span class="mu">Tout est maîtrisé, bravo !</span>'}</div>`},
+prog(){return`<div class="k">PROGRAMME</div><h1>Mes matières</h1><p class="mu">Touche l’état d’un chapitre pour le faire avancer : À faire, En cours, Compris, Révisé.</p>
+${S.subs.map(s=>`<div class="card"><div class="sh"><b>${esc(s.n)}</b><span><span class="cd">${pc(s.ch)}%</span><button class="x" data-a="ds" data-i="${s.id}">✕</button></span></div>${bar(pc(s.ch))}
+${s.ch.map(c=>`<div class="row"><div class="t">${esc(c.t)}</div><button class="pill" style="background:${SC[c.s]}" data-a="cy" data-i="${c.id}">${SL[c.s]}</button><button class="x" data-a="dc" data-i="${c.id}">✕</button></div>`).join("")}
+<div class="f"><input id="nc-${s.id}" placeholder="Nouveau chapitre"><button class="b" data-a="ac" data-i="${s.id}">+</button></div></div>`).join("")}
+<div class="card"><b>Nouvelle matière</b><div class="f"><input id="ns" placeholder="Ex : Français"><button class="b" data-a="as">Ajouter</button></div></div>`},
+plan(){const tt=S.tasks.filter(t=>t.date==today()).sort((a,b)=>(a.h||"")<(b.h||"")?-1:1);
+return`<div class="k">ORGANISATION</div><h1>Mon planning</h1><p class="mu">Séances d’aujourd’hui. Coche-les une fois terminées.</p>
+<div class="card"><select id="tm">${S.subs.map(s=>`<option>${esc(s.n)}</option>`).join("")}</select>
+<div class="f"><input id="tt" placeholder="Tâche (ex : exercices suites)"></div>
+<div class="f"><input id="th" type="time"><input id="td" type="number" placeholder="Durée (min)"></div>
+<div class="f"><button class="b" style="width:100%" data-a="at">+ Ajouter au planning</button></div></div>
+<h2>Mes séances</h2><div class="card">${tt.map(t=>`<div class="row"><input type="checkbox" style="width:22px;height:22px" ${t.done?"checked":""} data-a="tg" data-i="${t.id}"><div class="t" style="${t.done?"opacity:.5;text-decoration:line-through":""}"><b>${esc(t.m)}</b> ${esc(t.t)}<div class="mu">${t.h||""} ${t.du?"· "+t.du+" min":""}</div></div><button class="x" data-a="dt" data-i="${t.id}">✕</button></div>`).join("")||'<span class="mu">Aucune séance pour aujourd’hui.</span>'}</div>`},
+focus(){return`<div class="k">CONCENTRATION</div><h1>Mode Focus</h1><p class="mu">Une séance à la fois. Éloigne les distractions.</p>
+<div class="card"><div class="mu" style="text-align:center" id="md"></div><div class="tm" id="tmr"></div>
+<div class="f"><button class="b" style="flex:1" id="go" data-a="go"></button><button class="g" data-a="rs">Réinitialiser</button></div>
+<div class="f"><button class="g" style="flex:1" data-a="mw">Travail 25 min</button><button class="g" style="flex:1" data-a="mb">Pause 5 min</button></div></div>
+<div class="card mu">Focus aujourd’hui : <b>${S.focus[today()]||0} min</b></div>`},
+exam(){const ex=[...S.exams].sort((a,b)=>a.d<b.d?-1:1);
+return`<div class="k">ÉCHÉANCES</div><h1>Mes examens</h1>
+<div class="card"><select id="em">${S.subs.map(s=>`<option>${esc(s.n)}</option>`).join("")}</select><div class="f"><input id="ed" type="date"><button class="b" data-a="ae">Ajouter</button></div></div>
+<div class="card">${ex.map(e=>`<div class="row"><div class="t"><b>${esc(e.m)}</b><input type="date" value="${e.d}" data-ed="${e.id}" style="margin-top:6px"></div><span class="cd">${jl(e.d)}</span><button class="x" data-a="de" data-i="${e.id}">✕</button></div>`).join("")||'<span class="mu">Ajoute la date de ton premier examen.</span>'}</div>`}};
+function render(){$("#app").innerHTML=H[V]();$("#nav").innerHTML=tabs.map(t=>`<button class="${t[0]==V?"on":""}" data-v="${t[0]}"><span>${t[1]}</span>${t[2]}</button>`).join("");if(V=="focus")tshow()}
+/* Pomodoro */
+let T={mode:"w",left:1500,run:false,end:0,iv:null};
+function tshow(){const m=$("#tmr");if(!m)return;m.textContent=String(Math.floor(T.left/60)).padStart(2,"0")+":"+String(T.left%60).padStart(2,"0");$("#md").textContent=T.mode=="w"?"Temps de concentration":"Pause";$("#go").textContent=T.run?"Pause":"Démarrer"}
+function tick(){if(!T.run)return;T.left=Math.max(0,Math.round((T.end-Date.now())/1000));if(!T.left){T.run=false;clearInterval(T.iv);if(T.mode=="w"){S.focus[today()]=(S.focus[today()]||0)+25;save()}T.mode=T.mode=="w"?"b":"w";T.left=T.mode=="w"?1500:300}tshow()}
+function setm(m){clearInterval(T.iv);T={mode:m,left:m=="w"?1500:300,run:false,end:0,iv:null};tshow()}
+/* Actions */
+const A={
+cy(i){allc().find(c=>c.id==i).s=(allc().find(c=>c.id==i).s+1)%4},
+dc(i){S.subs.forEach(s=>s.ch=s.ch.filter(c=>c.id!=i))},
+ac(i){const v=$("#nc-"+i).value.trim();if(v)S.subs.find(s=>s.id==i).ch.push({id:uid(),t:v,s:0})},
+as(){const v=$("#ns").value.trim();if(v)S.subs.push({id:uid(),n:v,ch:[]})},
+ds(i){S.subs=S.subs.filter(s=>s.id!=i)},
+at(){const t=$("#tt").value.trim();if(t)S.tasks.push({id:uid(),m:$("#tm").value,t,h:$("#th").value,du:$("#td").value,done:false,date:today()})},
+tg(i){const t=S.tasks.find(t=>t.id==i);t.done=!t.done},
+dt(i){S.tasks=S.tasks.filter(t=>t.id!=i)},
+ae(){const d=$("#ed").value;if(d)S.exams.push({id:uid(),m:$("#em").value,d})},
+de(i){S.exams=S.exams.filter(e=>e.id!=i)},
+go(){if(T.run){T.run=false;clearInterval(T.iv)}else{T.run=true;T.end=Date.now()+T.left*1000;T.iv=setInterval(tick,500)}tshow();return 1},
+rs(){setm(T.mode);return 1},mw(){setm("w");return 1},mb(){setm("b");return 1}};
+/* Concours */
+const cc=()=>S.cc=S.cc||{d:"",s:""};
+const addd=(d,n)=>{const x=new Date(d+"T00:00");x.setDate(x.getDate()+n);return new Date(x.getTime()-x.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+H.exam=()=>{const c=cc();
+if(!c.d)return`<div class="k">OBJECTIF</div><h1>Concours</h1><p class="mu">Choisis la date de ton concours. L’app calcule ta période de préparation, d’aujourd’hui jusqu’au jour J.</p><div class="card"><div class="mu">Date du concours</div><input id="cd" type="date"><div class="f"><button class="b" style="width:100%" data-a="cs">Commencer la préparation</button></div></div>`;
+const st=c.s||today(),tot=Math.max(1,days(c.d)-days(st)),left=Math.max(0,days(c.d)),e=tot-left,el=Math.min(100,Math.round(e/tot*100)),wk=Math.max(1,Math.ceil(left/7)),rem=allc().filter(x=>x.s<2).length,b1=Math.round(tot*.6),b2=Math.round(tot*.9);
+const ph=[["Apprentissage","Voir et comprendre tous les chapitres",0,b1],["Révision","Refaire les cours et les exercices types",b1,b2],["Entraînement","Annales et concours blancs",b2,tot]];
+const on=ph.findIndex(p=>e>=p[2]&&e<p[3]);
+return`<div class="k">OBJECTIF</div><h1>Concours</h1>
+<div class="card hero"><div class="mu">${left?"Jours restants":"Jour J"}</div><b style="font-size:44px">${left}</b><div class="mu">≈ ${wk} semaine${wk>1?"s":""} · concours le ${c.d}</div><div class="bar" style="background:rgba(255,255,255,.25)"><i style="width:${el}%;background:#fff"></i></div><div class="mu">${el}% de la période écoulée</div></div>
+<div class="grid"><div class="st"><b>${pc(allc())}%</b><span class="mu">Programme</span></div><div class="st"><b>${rem}</b><span class="mu">À comprendre</span></div><div class="st"><b>${left?Math.ceil(rem/wk):0}</b><span class="mu">Chap./semaine</span></div></div>
+<h2>Phases de préparation</h2><div class="card">${ph.map((p,i)=>`<div class="row"><div class="t"><b>${p[0]}</b><div class="mu">${p[1]}</div><div class="mu">${addd(st,p[2])} → ${addd(st,p[3])}</div></div>${i==on||(on<0&&i==2&&e>=tot)?'<span class="pill" style="background:var(--ac)">En cours</span>':""}</div>`).join("")}</div>
+<h2>Réglages</h2><div class="card"><div class="mu">Date du concours</div><input type="date" value="${c.d}" data-cc="1"><div class="f"><button class="g" style="width:100%" data-a="cr">Redémarrer la période à aujourd’hui</button></div></div>`};
+Object.assign(A,{cs(){const d=$("#cd").value;if(d)S.cc={d,s:today()}},cr(){cc().s=today()}});
+document.addEventListener("change",e=>{if(e.target.dataset.cc&&e.target.value){cc().d=e.target.value;save();render()}});
+/* Emploi du temps */
+const WD=["Dim","Lun","Mar","Mer","Jeu","Ven","Sam"],WF=["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"],PN=["Apprentissage","Révision","Entraînement"],PCL=["#3b82f6","#f59e0b","#22c55e"];
+const pl=()=>S.pl=S.pl||{h:3,st:"17:00",dw:[1,2,3,4,5,6],off:0};
+const hm=m=>String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+function build(){const c=cc(),P=pl(),st=c.s||today(),tot=Math.max(1,days(c.d)-days(st)),b1=Math.round(tot*.6),b2=Math.round(tot*.9),n=Math.max(1,Math.round(P.h/1.5)),len=Math.round(P.h*60/n-10);
+const by=S.subs.map(s=>s.ch.map(x=>({m:s.n,t:x.t,s:x.s})));
+const rr=f=>{const L=by.map(a=>a.filter(f)),o=[];let k=0;while(L.some(a=>a.length)){if(L[k%L.length].length)o.push(L[k%L.length].shift());k++}return o};
+const A=rr(x=>x.s<2).flatMap(x=>x.s==0?[{...x,k:"Cours"},{...x,k:"Exercices"}]:[{...x,k:"Exercices"}]);
+let B=rr(x=>x.s<3);if(!B.length)B=rr(()=>true);B=B.map(x=>({...x,k:"Révision"}));
+const C=S.subs.map(s=>({m:s.n,t:"Annales et sujets de concours",k:"Annales"}));
+const out=[];let ai=0,bi=0,ci=0;const left=Math.max(0,days(c.d));
+for(let i=0;i<left;i++){const date=addd(today(),i),wd=new Date(date+"T00:00").getDay(),e=i-days(st),ph=e<b1?0:e<b2?1:2,d={date,wd,ph,s:[]};
+if(P.dw.includes(wd)){const t0=(+P.st.slice(0,2))*60+(+P.st.slice(3,5));
+for(let j=0;j<n;j++){let it=null;if(ph==2){if(C.length)it=C[ci++%C.length]}else if(ai<A.length)it=A[ai++];else if(B.length)it=B[bi++%B.length];
+if(it)d.s.push({...it,t0:t0+j*(len+10)})}}
+out.push(d)}
+return{days:out,over:A.length-ai,len}}
+function sched(){const c=cc(),P=pl();let h='<div class="k">EMPLOI DU TEMPS</div><h1>Mon planning</h1>';
+if(!c.d)return h+'<div class="card"><div class="mu">Définis d’abord la date de ton concours : l’emploi du temps se calcule à partir de la période qui te reste.</div><div class="f"><button class="b" style="width:100%" data-v="exam">Choisir la date du concours</button></div></div>';
+const r=build(),mx=Math.max(0,Math.ceil(r.days.length/7)-1),off=Math.min(P.off||0,mx);P.off=off;const w=r.days.slice(off*7,off*7+7);
+h+=`<p class="mu">Généré automatiquement : il répartit tes chapitres sur les jours qui restent avant le concours, et se met à jour quand tu avances dans le programme.</p>
+<div class="card"><b>Mes disponibilités</b><div class="f"><select id="ph">${[1,2,3,4,5,6,7,8].map(x=>`<option value="${x}" ${x==P.h?"selected":""}>${x} h par jour</option>`).join("")}</select><input id="pst" type="time" value="${P.st}"></div><div class="f">${[1,2,3,4,5,6,0].map(d=>`<button class="${P.dw.includes(d)?"b":"g"}" style="flex:1;padding:8px 0" data-a="wd" data-i="${d}">${WD[d]}</button>`).join("")}</div></div>`;
+h+=r.over>0?`<div class="card" style="border-color:#f59e0b">⚠ Il manque environ ${r.over} séances pour tout apprendre avant la phase d’entraînement. Augmente les heures par jour ou les jours d’étude.</div>`:'<div class="card">✓ Ton programme tient dans la période qui reste.</div>';
+if(!r.days.length)return h;
+h+=`<div class="sh" style="margin-bottom:10px"><button class="g" data-a="wk" data-i="-1">‹</button><b>Semaine ${off+1} / ${mx+1}</b><button class="g" data-a="wk" data-i="1">›</button></div>`;
+h+=w.map(d=>`<div class="card"><div class="sh"><b>${WF[d.wd]} ${d.date.slice(8)}/${d.date.slice(5,7)}${d.date==today()?" · Aujourd’hui":""}</b><span class="pill" style="background:${PCL[d.ph]}">${PN[d.ph]}</span></div>${d.s.map(x=>`<div class="row"><div class="cd" style="min-width:92px;font-size:13px">${hm(x.t0)}–${hm(x.t0+r.len)}</div><div class="t"><b>${esc(x.m)}</b> · ${esc(x.t)}<div class="mu">${x.k}</div></div></div>`).join("")||'<div class="mu" style="margin-top:6px">Repos 😴</div>'}</div>`).join("");
+return h}
+const _pl=H.plan;H.plan=()=>sched()+_pl().replace('<div class="k">ORGANISATION</div><h1>Mon planning</h1>','<h2>Mes tâches du jour</h2>');
+Object.assign(A,{wd(i){const P=pl(),d=+i;P.dw=P.dw.includes(d)?P.dw.filter(x=>x!=d):[...P.dw,d]},wk(i){const P=pl();P.off=Math.max(0,(P.off||0)+(+i))}});
+document.addEventListener("change",e=>{const t=e.target;if(t.id=="ph"||t.id=="pst"){const P=pl();if(t.id=="ph")P.h=+t.value;else if(t.value)P.st=t.value;save();render()}});
+/* Programme de la semaine */
+const MA="Maths",PY="PC",CM="PC",IF="Info",SX="SI";
+const WDEF={1:[[MA,"13:00","15:00"],[PY,"15:00","17:00"],[CM,"17:30","19:30"],[IF,"20:00","22:00"]],2:[[MA,"08:00","10:00"],[PY,"18:30","20:30"],[IF,"20:45","21:45"]],3:[[MA,"08:00","10:00"],[PY,"10:15","12:15"],[CM,"16:30","18:30"]],4:[[PY,"08:00","10:00"],[CM,"14:00","16:00"],[IF,"18:30","20:30"],[MA,"20:45","21:45"]],5:[[MA,"11:00","13:00"],[SX,"15:00","17:00"],[PY,"17:15","19:15"],[MA,"20:00","22:00"]],6:[[PY,"13:00","15:00"],[MA,"15:00","17:00"],[CM,"17:30","19:30"],[SX,"20:00","22:00"]],0:[[PY,"09:00","11:00"],[CM,"11:00","13:00"],[MA,"14:30","16:30"]]};
+const FR="Français",TR="Traduction",AN="Anglais";
+const WD2={1:[[MA,"13:00","15:00"],[PY,"15:00","17:00"],[IF,"17:30","19:30"],[MA,"20:00","22:00"]],2:[[MA,"08:00","10:00"],[PY,"18:00","20:00"],[FR,"20:15","22:15"]],3:[[MA,"08:00","10:00"],[PY,"10:15","12:15"],[TR,"16:30","18:30"]],4:[[PY,"08:00","10:00"],[MA,"14:00","16:00"],[SX,"18:30","20:30"],[AN,"20:45","21:45"]],5:[[MA,"11:00","13:00"],[SX,"15:00","17:00"],[PY,"17:15","19:15"],[IF,"20:00","22:00"]],6:[[MA,"13:00","15:00"],[PY,"15:00","17:00"],[MA,"17:30","19:30"],[FR,"20:00","22:00"]],0:[[MA,"08:30","10:30"],[SX,"10:30","12:30"],[IF,"13:30","14:30"],[AN,"14:30","15:30"],[TR,"15:30","16:30"]]};
+function wk(){if(S.v5!=3){S.v5=3;S.wk=null}if(!S.wk){S.wk={};for(const k in WD2)S.wk[k]=WD2[k].map(x=>({m:x[0],a:x[1],b:x[2]}))}for(const k in S.wk)S.wk[k].forEach(x=>{if(x.m=="Révision")x.m=PY;if(x.m=="Annales")x.m=k=="0"?CM:MA});if(!S.v3){S.v3=1;S.wk[2]=S.wk[2].filter(x=>!(x.a>="12:00"&&x.b<="14:00"))}return S.wk}
+const tmin=t=>+t.slice(0,2)*60+ +t.slice(3,5);
+const fh=m=>Math.floor(m/60)+"h"+(m%60?String(m%60).padStart(2,"0"):"");
+function repart(){const W=wk(),t={};let all=0;Object.values(W).flat().forEach(x=>{const m=Math.max(0,tmin(x.b)-tmin(x.a));t[x.m]=(t[x.m]||0)+m;all+=m});return`<div class="card"><div class="sh"><b>Répartition de la semaine</b><span class="cd">${fh(all)}</span></div>${Object.keys(t).sort((a,b)=>t[b]-t[a]).map(n=>`<div class="row"><div class="t">${esc(n)}</div><b>${fh(t[n])}</b></div>`).join("")}</div>`}
+function weekly(){const W=wk(),td=new Date().getDay(),opts=S.subs.map(s=>s.n);
+return`<div class="k">PROGRAMME DE LA SEMAINE</div><h1>Mon planning</h1><p class="mu">Chaque jour a son propre programme, construit autour de tes cours. Change les horaires ou les matières, ajoute ou supprime des blocs.</p><datalist id="sbj">${opts.map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`+repart()+[1,2,3,4,5,6,0].map(d=>{const used={},tot=W[d].reduce((a,x)=>a+Math.max(0,tmin(x.b)-tmin(x.a)),0);
+return`<div class="card" style="${d==td?"border-color:var(--ac)":""}"><div class="sh"><b>${WF[d]}${d==td?" · Aujourd’hui":""}</b><span class="cd">${fh(tot)}</span></div>`+W[d].map((x,i)=>{const sb=S.subs.find(s=>s.n==x.m);let ch=null;if(sb){const L=sb.ch.filter(c=>c.s<2),L2=L.length?L:sb.ch.filter(c=>c.s<3),k=used[x.m]||0;used[x.m]=k+1;ch=L2[k]||null}
+return`<div class="row" style="flex-wrap:wrap"><input type="time" value="${x.a}" data-w="${d}:${i}:a" style="width:104px"><input type="time" value="${x.b}" data-w="${d}:${i}:b" style="width:104px"><input list="sbj" data-w="${d}:${i}:m" value="${esc(x.m)}" placeholder="Matière" style="flex:1;min-width:110px"><button class="x" data-a="wx" data-i="${d}:${i}">✕</button>${ch?`<div style="width:100%;display:flex;gap:8px;align-items:center"><span class="mu" style="flex:1">→ ${esc(ch.t)}</span><button class="pill" style="background:${SC[ch.s]}" data-a="cy" data-i="${ch.id}">${SL[ch.s]}</button></div>`:""}</div>`}).join("")+`<div class="f"><button class="g" style="width:100%" data-a="wa" data-i="${d}">+ Bloc</button></div></div>`}).join("")}
+H.plan=()=>weekly()+_pl().replace('<div class="k">ORGANISATION</div><h1>Mon planning</h1>','<h2>Mes tâches du jour</h2>');
+Object.assign(A,{wx(i){const p=i.split(":");wk()[p[0]].splice(+p[1],1)},wa(i){wk()[i].push({m:S.subs.length?S.subs[0].n:"Révision",a:"18:00",b:"20:00"})}});
+document.addEventListener("change",e=>{const w=e.target.dataset.w;if(!w||!e.target.value)return;const p=w.split(":"),L=wk()[p[0]];L[+p[1]][p[2]]=e.target.value;L.sort((u,v)=>u.a<v.a?-1:1);save();render()});
+/* IA */
+const AI={m:"gen",msgs:[],gmsgs:[],busy:false,err:"",quiz:null,qs:{},out:"",qsel:0};
+const SYS="Tu es un professeur bienveillant pour un étudiant marocain en classe préparatoire MP (maths, physique, chimie, informatique, sciences industrielles). Explique clairement, étape par étape, avec des exemples. Réponds en darija marocaine écrite en lettres latines, sauf si l’étudiant écrit en français ; garde les termes scientifiques en français. Texte brut, sans markdown ni LaTeX, formules simples (ex : x^2, sqrt(x)).";
+const SYSG="Tu es un assistant IA polyvalent et bienveillant. Aide sur tous les sujets : études, vie quotidienne, langues, programmation, conseils, culture, etc. Réponds dans la langue de l’utilisateur ; s’il écrit en darija marocaine (lettres latines), réponds en darija. Sois clair et concis. Pour les infos récentes ou factuelles, cherche sur le web. Texte brut, sans markdown.";
+let SM;
+async function ask(i,j,w){if(!SM&&window.claude)SM=await claude.use("sample");if(!SM)throw{code:"na"};if(j)return SM.json(i);let o;if(w){try{if((await SM.limits()).webSearch)o={webSearch:true}}catch(e){}}return SM(i,o)}
+async function run(f,k){AI.busy=true;AI.err="";render();try{await f()}catch(e){if(k)k();AI.err=e&&e.code=="not_granted"?"Accès refusé. Rouvre la page et accepte l’accès à Claude.":e&&e.code=="rate_limited"?"Trop de demandes, attends un peu.":"L’IA n’est pas disponible ici. Ouvre l’app depuis claude.ai."}AI.busy=false;render()}
+const flat=()=>S.subs.flatMap(s=>s.ch.map(c=>[s.n,c.t]));
+H.ai=()=>{let b="";
+if(AI.m=="chat"||AI.m=="gen")b=`<div class="card">${(AI.m=="gen"?AI.gmsgs:AI.msgs).map(m=>{const u=m.role=="user";return`<div style="margin:8px 0;${u?"text-align:right":""}"><span style="display:inline-block;max-width:92%;text-align:left;white-space:pre-wrap;padding:9px 12px;border-radius:14px;background:${u?"var(--ac)":"var(--in)"};color:${u?"#fff":"var(--tx)"}">${esc(m.content)}</span>${m.src&&m.src.length?`<div class="mu" style="margin-top:4px">${m.src.slice(0,4).map(s=>/^https?:\/\//.test(s.url)?`<a href="${esc(s.url)}" target="_blank" rel="noopener" style="color:var(--ac);display:block">${esc(s.title||s.url)}</a>`:"").join("")}</div>`:""}</div>`}).join("")||'<span class="mu">'+(AI.m=="gen"?"Pose n’importe quelle question, sur n’importe quel sujet.":"Pose ta question sur n’importe quel chapitre.")+'</span>'}</div><div class="f"><input id="aq" placeholder="${AI.m=="gen"?"Écris ton message":"Ex : explique-moi les suites adjacentes"}"><button class="b" data-a="send">Envoyer</button></div>`;
+else if(AI.m=="quiz"){const f=flat(),n=Object.keys(AI.qs).length;
+b=`<div class="card"><select id="qc">${f.map((x,i)=>`<option value="${i}" ${i==AI.qsel?"selected":""}>${esc(x[0])} · ${esc(x[1])}</option>`).join("")}</select><div class="f"><button class="b" style="width:100%" data-a="qg">Générer 5 questions</button></div></div>`;
+if(AI.quiz)b+=AI.quiz.map((q,i)=>`<div class="card"><b>${i+1}. ${esc(q.q)}</b>${q.c.map((c,j)=>{const d=AI.qs[i]!==undefined,r=j==q.a,w=d&&AI.qs[i]==j&&!r;return`<button class="g" style="display:block;width:100%;text-align:left;margin-top:8px;${d&&r?"border-color:#22c55e;":""}${w?"border-color:#ef4444;":""}" data-a="qa" data-i="${i}:${j}">${esc(c)}</button>`}).join("")}${AI.qs[i]!==undefined?`<div class="mu" style="margin-top:8px">${esc(q.e||"")}</div>`:""}</div>`).join("")+(n==AI.quiz.length?`<div class="card hero"><b>Score : ${AI.quiz.filter((q,i)=>AI.qs[i]==q.a).length}/${AI.quiz.length}</b></div>`:"")}
+else if(AI.m=="plan")b=`<div class="card"><div class="mu">L’IA lit tes examens et l’état de tes chapitres, puis te propose un plan sur 7 jours.</div><div class="f"><button class="b" style="width:100%" data-a="pl">Générer mon plan</button></div></div>`;
+else b=`<div class="card"><textarea id="sm" placeholder="Colle ici ton cours ou tes notes" style="width:100%;min-height:140px;background:var(--in);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:10px;font:inherit"></textarea><div class="f"><button class="b" style="width:100%" data-a="su">Résumer</button></div></div>`;
+return`<div class="k">ASSISTANT</div><h1>IA</h1><div class="f" style="margin:0 0 12px">${[["gen","Général"],["chat","Prof"],["quiz","Quiz"],["plan","Plan"],["sum","Résumé"]].map(m=>`<button class="${AI.m==m[0]?"b":"g"}" style="flex:1;padding:9px 4px" data-a="am" data-i="${m[0]}">${m[1]}</button>`).join("")}</div>${b}${AI.busy?'<div class="card mu">L’IA réfléchit…</div>':""}${AI.err?`<div class="card" style="border-color:#ef4444">${esc(AI.err)}</div>`:""}${AI.out?`<div class="card" style="white-space:pre-wrap">${esc(AI.out)}</div>`:""}`};
+Object.assign(A,{
+am(i){AI.m=i;AI.out="";AI.err=""},
+send(){const e=$("#aq"),v=e&&e.value.trim();if(!v||AI.busy)return 1;const L=AI.m=="gen"?AI.gmsgs:AI.msgs,P=AI.m=="gen"?SYSG:SYS;L.push({role:"user",content:v});run(async()=>{const inp=L.map((m,i)=>({role:m.role,content:i==0?P+"\n\nMessage : "+m.content:m.content}));const r=await ask(inp,false,true);L.push({role:"assistant",content:r.text,src:r.sources})},()=>L.pop());return 1},
+qg(){if(AI.busy)return 1;AI.qsel=+$("#qc").value;const x=flat()[AI.qsel];run(async()=>{const r=await ask(`Génère 5 QCM de niveau classe préparatoire MP sur « ${x[0]} — ${x[1]} ». Réponds uniquement avec un tableau JSON : [{"q":"question","c":["A","B","C","D"],"a":0,"e":"explication courte"}] où a est l’index (0 à 3) de la bonne réponse. Français, texte brut, sans LaTeX.`,true);const q=(Array.isArray(r)?r:[]).filter(q=>q&&q.q&&Array.isArray(q.c)&&q.c.length>1&&q.a>=0&&q.a<q.c.length).slice(0,5);if(!q.length)throw{};AI.quiz=q;AI.qs={}});return 1},
+qa(i){const p=i.split(":");if(AI.qs[p[0]]===undefined)AI.qs[p[0]]=+p[1];render();return 1},
+pl(){if(AI.busy)return 1;const ex=S.cc&&S.cc.d&&days(S.cc.d)>=0?"concours dans "+days(S.cc.d)+" jours ("+Math.ceil(days(S.cc.d)/7)+" semaines)":"date du concours non définie";const ch=S.subs.flatMap(s=>s.ch.filter(c=>c.s<3).map(c=>s.n+" - "+c.t+" ("+SL[c.s]+")")).slice(0,40).join("\n");run(async()=>{const r=await ask(SYS+"\n\nFais un plan de révision sur 7 jours, jour par jour, réaliste (2 à 4 séances par jour), en priorisant les examens proches et les chapitres à faire. Échéance : "+ex+".\nChapitres restants :\n"+ch);AI.out=r.text});return 1},
+su(){const v=$("#sm").value.trim();if(!v||AI.busy)return 1;run(async()=>{const r=await ask(SYS+"\n\nFais un résumé structuré du cours suivant : points clés, formules importantes, pièges classiques.\n\n"+v.slice(0,12000));AI.out=r.text});return 1}
+});
+document.addEventListener("click",e=>{const v=e.target.closest("[data-v]");if(v){V=v.dataset.v;render();window.scrollTo(0,0);return}
+const a=e.target.closest("[data-a]");if(!a)return;const r=A[a.dataset.a](a.dataset.i);if(r)return;save();render()});
+document.addEventListener("change",e=>{const i=e.target.dataset.ed;if(i){S.exams.find(x=>x.id==i).d=e.target.value;save();render()}});
+render();
+</script>
+</body>
+</html>
