@@ -91,7 +91,7 @@ const allc=()=>S.subs.flatMap(s=>s.ch);
 const days=d=>Math.round((new Date(d+"T00:00")-new Date(today()+"T00:00"))/864e5);
 const bar=p=>`<div class="bar"><i style="width:${p}%"></i></div>`;
 let V="home";
-const tabs=[["home","⌂","Accueil"],["prog","▤","Programme"],["plan","▦","Planning"],["exam","★","Concours"]];
+const tabs=[["home","⌂","Accueil"],["prog","▤","Programme"],["plan","▦","Planning"],["exam","★","Concours"],["cr","✎","Journal"]];
 function jl(d){const n=days(d);return n<0?"Passé":n==0?"Aujourd’hui":"J-"+n}
 function bk(){const j=JSON.stringify(S);(navigator.clipboard?navigator.clipboard.writeText(j):Promise.reject()).then(()=>alert("Sauvegarde copiée. Colle-la dans Notes."),()=>prompt("Copie ce texte :",j))}
 function rs(){const j=prompt("Colle ta sauvegarde ici :");if(!j)return;try{const o=JSON.parse(j);if(!o.subs)throw 0;S=o;save();render()}catch(e){alert("Sauvegarde invalide")}}
@@ -208,6 +208,19 @@ return`<div class="row" style="flex-wrap:wrap${dn?";background:rgba(34,197,94,.1
 H.plan=()=>weekly()+_pl().replace('<div class="k">ORGANISATION</div><h1>Mon planning</h1>','<h2>Mes tâches du jour</h2>');
 Object.assign(A,{wx(i){const p=i.split(":");wk()[p[0]].splice(+p[1],1)},wa(i){wk()[i].push({m:S.subs.length?S.subs[0].n:"Révision",a:"18:00",b:"20:00"})}});
 document.addEventListener("change",e=>{const w=e.target.dataset.w;if(!w||!e.target.value)return;const p=w.split(":"),L=wk()[p[0]];L[+p[1]][p[2]]=e.target.value;L.sort((u,v)=>u.a<v.a?-1:1);save();render()});
+/* Séances du jour + compte rendu */
+function dayCard(){const W=wk(),d=new Date().getDay(),ws=wkStart(),td=today(),DN=S.dn||{},R=S.cr||{};
+const hist=Object.keys(R).filter(k=>k.slice(0,10)!=td&&R[k]&&R[k].t&&R[k].t.trim()).sort().reverse();
+return`<h2>Séances d’aujourd’hui</h2>`+(W[d].length?W[d].map((x,i)=>{const dn=!!DN[ws+"|"+d+"|"+x.a],k=td+"|"+x.a;
+return`<div class="card" style="${dn?"border-color:#22c55e;background:rgba(34,197,94,.12)":""}"><div class="sh"><b>${esc(x.m)}</b><span class="cd">${x.a}–${x.b}</span></div><div class="f"><button class="pill" style="background:${dn?"#22c55e":"var(--in)"};color:${dn?"#fff":"var(--mu)"};border:1px solid var(--bd)" data-a="dn" data-i="${d}:${i}">${dn?"✓ Terminé":"Marquer terminé"}</button></div><textarea data-cr="${k}" data-m="${esc(x.m)}" placeholder="Compte rendu : ce que j’ai fait, ce que j’ai compris, ce qu’il me reste à revoir…" style="width:100%;min-height:96px;margin-top:10px;background:var(--in);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:10px;font:inherit">${esc(R[k]?R[k].t:"")}</textarea></div>`}).join(""):'<div class="card mu">Aucune séance prévue aujourd’hui.</div>')
++(0?`<h2>Mes comptes rendus (${hist.length})</h2><div class="card">`+(()=>{let last="";return hist.map(k=>{const dt=k.slice(0,10);let h="";if(dt!=last){last=dt;h=`<div class="k" style="margin:14px 0 4px">${WF[new Date(dt+"T00:00").getDay()].toUpperCase()} ${dt.slice(8)}/${dt.slice(5,7)}</div>`}return h+`<div style="border-top:1px solid var(--bd);padding:8px 0"><div class="sh"><b>${esc(R[k].m||"")}</b><button class="x" data-a="dcr" data-i="${esc(k)}">✕</button></div><div style="white-space:pre-wrap">${esc(R[k].t)}</div></div>`}).join("")})()+`</div>`:"")}
+Object.assign(A,{dcr(i){if(S.cr)delete S.cr[i]}});
+H.plan=()=>weekly()+dayCard();
+document.addEventListener("input",e=>{const k=e.target.dataset&&e.target.dataset.cr;if(!k)return;S.cr=S.cr||{};S.cr[k]={m:e.target.dataset.m,t:e.target.value};save()});
+/* Onglet Journal */
+function crPage(){const R=S.cr||{},ks=Object.keys(R).filter(k=>R[k]&&R[k].t&&R[k].t.trim()).sort().reverse();let last="";
+return`<div class="k">JOURNAL</div><h1>Mes comptes rendus</h1><p class="mu">Écris ton compte rendu dans Planning, juste après ta séance. Il apparaît ici avec ceux de tous les autres jours.</p>`+(ks.length?`<div class="card"><div class="sh"><b>${ks.length} compte${ks.length>1?"s":""} rendu${ks.length>1?"s":""}</b></div>`+ks.map(k=>{const dt=k.slice(0,10);let h="";if(dt!=last){last=dt;h=`<div class="k" style="margin:14px 0 4px">${WF[new Date(dt+"T00:00").getDay()].toUpperCase()} ${dt.slice(8)}/${dt.slice(5,7)}</div>`}return h+`<div style="border-top:1px solid var(--bd);padding:8px 0"><div class="sh"><b>${esc(R[k].m||"")}</b><span><span class="mu">${k.slice(11)}</span><button class="x" data-a="dcr" data-i="${esc(k)}">✕</button></span></div><div style="white-space:pre-wrap">${esc(R[k].t)}</div></div>`}).join("")+`</div>`:`<div class="card mu">Aucun compte rendu pour le moment.</div>`)+`<div class="f"><button class="g" style="width:100%" data-v="plan">Aller au Planning</button></div>`}
+H.cr=crPage;
 /* IA */
 const AI={m:"gen",msgs:[],gmsgs:[],busy:false,err:"",quiz:null,qs:{},out:"",qsel:0};
 const SYS="Tu es un professeur bienveillant pour un étudiant marocain en classe préparatoire MP (maths, physique, chimie, informatique, sciences industrielles). Explique clairement, étape par étape, avec des exemples. Réponds en darija marocaine écrite en lettres latines, sauf si l’étudiant écrit en français ; garde les termes scientifiques en français. Texte brut, sans markdown ni LaTeX, formules simples (ex : x^2, sqrt(x)).";
