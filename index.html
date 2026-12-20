@@ -130,7 +130,7 @@ return`<div class="k">ÉCHÉANCES</div><h1>Mes examens</h1>
 <div class="card">${ex.map(e=>`<div class="row"><div class="t"><b>${esc(e.m)}</b><input type="date" value="${e.d}" data-ed="${e.id}" style="margin-top:6px"></div><span class="cd">${jl(e.d)}</span><button class="x" data-a="de" data-i="${e.id}">✕</button></div>`).join("")||'<span class="mu">Ajoute la date de ton premier examen.</span>'}</div>`}};
 function render(){$("#app").innerHTML=H[V]();$("#nav").innerHTML=tabs.map(t=>`<button class="${t[0]==V?"on":""}" data-v="${t[0]}"><span>${t[1]}</span>${t[2]}</button>`).join("");if(V=="focus")tshow()}
 function toast(m,c){const t=document.createElement("div");t.className="toast";t.textContent=m;if(c)t.style.background=c;document.body.appendChild(t);requestAnimationFrame(()=>t.classList.add("on"));setTimeout(()=>{t.classList.remove("on");setTimeout(()=>t.remove(),300)},4000)}
-const FM=["You skipped it. The concours won't.","Someone else is studying right now. Make this one up tonight.","Excuses don't earn rank. Fix it, no negotiation.","That session is gone. Don't lose the next one too.","Comfort now, regret on CNC\'s day."];
+const FM=["Comfort now, regret on CNC\'s day."];
 function BTN(dn,fl,d,i){const b=(on,c,t,a)=>`<button class="pill" style="background:${on?c:"var(--in)"};color:${on?(c=="#f4f4f2"?"#0a0a0a":"#fff"):"var(--mu)"};border:1px solid var(--bd)" data-a="${a}" data-i="${d}:${i}">${t}</button>`;return`<span style="display:flex;gap:8px;flex-wrap:wrap">${b(dn,"#22c55e",dn?"✓ Done":"Done","dn")}${b(fl,"#ef4444",fl?"✕ Failed":"Failed","fl")}</span>`}
 /* Pomodoro */
 let T={mode:"w",left:1500,run:false,end:0,iv:null};
