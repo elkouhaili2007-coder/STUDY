@@ -94,7 +94,7 @@ const allc=()=>S.subs.flatMap(s=>s.ch);
 const days=d=>Math.round((new Date(d+"T00:00")-new Date(today()+"T00:00"))/864e5);
 const bar=p=>`<div class="bar"><i style="width:${p}%"></i></div>`;
 let V="home";
-const tabs=[["home","⌂","Accueil"],["prog","▤","Programme"],["plan","▦","Planning"],["exam","★","Concours"],["cr","✎","Journal"]];
+const tabs=[["home","⌂","Accueil"],["prog","▤","Programme"],["plan","▦","Planning"],["focus","◔","Focus"],["exam","★","Concours"],["cr","✎","Journal"]];
 function jl(d){const n=days(d);return n<0?"Passé":n==0?"Aujourd’hui":"J-"+n}
 function bk(){const j=JSON.stringify(S);(navigator.clipboard?navigator.clipboard.writeText(j):Promise.reject()).then(()=>alert("Sauvegarde copiée. Colle-la dans Notes."),()=>prompt("Copie ce texte :",j))}
 function rs(){const j=prompt("Colle ta sauvegarde ici :");if(!j)return;try{const o=JSON.parse(j);if(!o.subs)throw 0;S=o;save();render()}catch(e){alert("Sauvegarde invalide")}}
@@ -103,7 +103,7 @@ home(){const tt=S.tasks.filter(t=>t.date==today()),dn=tt.filter(t=>t.done).lengt
 const nx=S.subs.flatMap(s=>s.ch.filter(c=>c.s<2).map(c=>[s.n,c.t])).slice(0,3);
 return`<div class="k">ESPACE ÉTUDIANT · MP</div><h1>Bonjour, prêt à progresser ?</h1>
 <div class="card hero"><div class="mu">Avancement du programme</div><b style="font-size:34px">${p}%</b>${bar(p).replace("var(--in)","rgba(255,255,255,.25)").replace("var(--ac)","#fff")}<div class="mu">${allc().filter(c=>c.s>=2).length} chapitres sur ${allc().length} maîtrisés</div></div>
-<div class="grid"><div class="st"><b>${dn}/${tt.length}</b><span class="mu">Tâches</span></div><div class="st"><b>${S.focus[today()]||0}m</b><span class="mu">Focus</span></div><div class="st"><b>${ex?jl(ex.d):"–"}</b><span class="mu">Concours</span></div></div>
+<div class="grid" style="grid-template-columns:repeat(2,1fr)"><div class="st"><b>${S.focus[today()]||0}m</b><span class="mu">Focus</span></div><div class="st"><b>${ex?jl(ex.d):"–"}</b><span class="mu">Concours</span></div></div>
 ${ex?`<h2>Préparation au concours</h2><div class="card sh"><div><b>${esc(ex.m)}</b><div class="mu">${ex.d}</div></div><span class="cd">${jl(ex.d)}</span></div>`:""}
 <h2>À travailler en priorité</h2><div class="card">${nx.map(x=>`<div class="row"><div class="t"><b>${esc(x[1])}</b><div class="mu">${esc(x[0])}</div></div></div>`).join("")||'<span class="mu">Tout est maîtrisé, bravo !</span>'}</div>
 <h2>Sauvegarde</h2><div class="card"><div class="mu" style="margin-bottom:10px">Tes données sont enregistrées sur ce téléphone. Copie une sauvegarde et colle-la dans Notes pour ne rien perdre.</div><div class="f"><button class="pill" onclick="bk()">Copier la sauvegarde</button><button class="pill" onclick="rs()">Restaurer</button></div></div>`},
@@ -122,8 +122,8 @@ return`<div class="k">ORGANISATION</div><h1>Mon planning</h1><p class="mu">Séan
 focus(){return`<div class="k">CONCENTRATION</div><h1>Mode Focus</h1><p class="mu">Une séance à la fois. Éloigne les distractions.</p>
 <div class="card"><div class="mu" style="text-align:center" id="md"></div><div class="tm" id="tmr"></div>
 <div class="f"><button class="b" style="flex:1" id="go" data-a="go"></button><button class="g" data-a="rs">Réinitialiser</button></div>
-<div class="f"><button class="g" style="flex:1" data-a="mw">Travail 25 min</button><button class="g" style="flex:1" data-a="mb">Pause 5 min</button></div></div>
-<div class="card mu">Focus aujourd’hui : <b>${S.focus[today()]||0} min</b></div>`},
+</div>
+<div class="card"><div class="mu">Durée du travail (minutes)</div><div class="f"><input id="wm" type="number" min="1" max="600" value="${wm()}"><button class="b" data-a="sw">Changer</button></div></div><div class="card mu">Focus aujourd’hui : <b>${S.focus[today()]||0} min</b></div>`},
 exam(){const ex=[...S.exams].sort((a,b)=>a.d<b.d?-1:1);
 return`<div class="k">ÉCHÉANCES</div><h1>Mes examens</h1>
 <div class="card"><select id="em">${S.subs.map(s=>`<option>${esc(s.n)}</option>`).join("")}</select><div class="f"><input id="ed" type="date"><button class="b" data-a="ae">Ajouter</button></div></div>
@@ -132,11 +132,12 @@ function render(){$("#app").innerHTML=H[V]();$("#nav").innerHTML=tabs.map(t=>`<b
 function toast(m,c){const t=document.createElement("div");t.className="toast";t.textContent=m;if(c)t.style.background=c;document.body.appendChild(t);requestAnimationFrame(()=>t.classList.add("on"));setTimeout(()=>{t.classList.remove("on");setTimeout(()=>t.remove(),300)},4000)}
 const FM=["Comfort now, regret on CNC\'s day."];
 function BTN(dn,fl,d,i){const b=(on,c,t,a)=>`<button class="pill" style="background:${on?c:"var(--in)"};color:${on?(c=="#f4f4f2"?"#0a0a0a":"#fff"):"var(--mu)"};border:1px solid var(--bd)" data-a="${a}" data-i="${d}:${i}">${t}</button>`;return`<span style="display:flex;gap:8px;flex-wrap:wrap">${b(dn,"#22c55e",dn?"✓ Done":"Done","dn")}${b(fl,"#ef4444",fl?"✕ Failed":"Failed","fl")}</span>`}
+const wm=()=>S.wm||120;
 /* Pomodoro */
-let T={mode:"w",left:1500,run:false,end:0,iv:null};
-function tshow(){const m=$("#tmr");if(!m)return;m.textContent=String(Math.floor(T.left/60)).padStart(2,"0")+":"+String(T.left%60).padStart(2,"0");$("#md").textContent=T.mode=="w"?"Temps de concentration":"Pause";$("#go").textContent=T.run?"Pause":"Démarrer"}
-function tick(){if(!T.run)return;T.left=Math.max(0,Math.round((T.end-Date.now())/1000));if(!T.left){T.run=false;clearInterval(T.iv);if(T.mode=="w"){S.focus[today()]=(S.focus[today()]||0)+25;save()}T.mode=T.mode=="w"?"b":"w";T.left=T.mode=="w"?1500:300}tshow()}
-function setm(m){clearInterval(T.iv);T={mode:m,left:m=="w"?1500:300,run:false,end:0,iv:null};tshow()}
+let T={mode:"w",left:wm()*60,run:false,end:0,iv:null};
+function tshow(){const m=$("#tmr");if(!m)return;const hh=Math.floor(T.left/3600),pd=x=>String(x).padStart(2,"0");m.textContent=(hh?pd(hh)+":":"")+pd(Math.floor(T.left%3600/60))+":"+pd(T.left%60);m.style.fontSize=hh?"50px":"";$("#md").textContent=T.mode=="w"?"Temps de concentration":"Pause";$("#go").textContent=T.run?"Pause":"Démarrer"}
+function tick(){if(!T.run)return;T.left=Math.max(0,Math.round((T.end-Date.now())/1000));if(!T.left){T.run=false;clearInterval(T.iv);toast(T.mode=="w"?"Time's up. Take a break.":"Break over. Back to work.","#4f8cff");if(T.mode=="w"){S.focus[today()]=(S.focus[today()]||0)+wm();save()}T.mode=T.mode=="w"?"b":"w";T.left=T.mode=="w"?wm()*60:300}tshow()}
+function setm(m){clearInterval(T.iv);T={mode:m,left:m=="w"?wm()*60:300,run:false,end:0,iv:null};tshow()}
 /* Actions */
 const A={
 cy(i){allc().find(c=>c.id==i).s=(allc().find(c=>c.id==i).s+1)%4},
@@ -150,7 +151,7 @@ dt(i){S.tasks=S.tasks.filter(t=>t.id!=i)},
 ae(){const d=$("#ed").value;if(d)S.exams.push({id:uid(),m:$("#em").value,d})},
 de(i){S.exams=S.exams.filter(e=>e.id!=i)},
 go(){if(T.run){T.run=false;clearInterval(T.iv)}else{T.run=true;T.end=Date.now()+T.left*1000;T.iv=setInterval(tick,500)}tshow();return 1},
-rs(){setm(T.mode);return 1},mw(){setm("w");return 1},mb(){setm("b");return 1}};
+rs(){setm(T.mode);return 1},mw(){setm("w");return 1},sw(){const v=Math.round(+$("#wm").value);if(!(v>=1&&v<=600)){toast("Choisis entre 1 et 600 min","#ef4444");return 1}S.wm=v;setm("w")},mb(){setm("b");return 1}};
 /* Concours */
 const cc=()=>S.cc=S.cc||{d:"",s:""};
 const addd=(d,n)=>{const x=new Date(d+"T00:00");x.setDate(x.getDate()+n);return new Date(x.getTime()-x.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
