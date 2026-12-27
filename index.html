@@ -263,6 +263,13 @@ su(){const v=$("#sm").value.trim();if(!v||AI.busy)return 1;run(async()=>{const r
 document.addEventListener("click",e=>{const v=e.target.closest("[data-v]");if(v){V=v.dataset.v;render();window.scrollTo(0,0);return}
 const a=e.target.closest("[data-a]");if(!a)return;const r=A[a.dataset.a](a.dataset.i);if(r)return;save();render()});
 document.addEventListener("change",e=>{const i=e.target.dataset.ed;if(i){S.exams.find(x=>x.id==i).d=e.target.value;save();render()}});
+/* Accueil : programme du jour */
+function todayProg(){const d=new Date().getDay(),ws=wkStart(),DN=S.dn||{},FL=S.fl||{};
+const L=wk()[d].map((x,i)=>({x,i,a:x.a,b:x.b,m:x.m,st:1})).concat(pz()[d].map(x=>({a:x.a,b:x.b,m:x.m}))).sort((u,v)=>u.a<v.a?-1:1);
+const rows=L.map(e=>{const dn=e.st&&!!DN[ws+"|"+d+"|"+e.a],fl=e.st&&!!FL[ws+"|"+d+"|"+e.a];
+return`<div class="row" style="flex-wrap:wrap"><div class="t"><b>${esc(e.m)}</b></div><span class="cd">${esc(e.a)}–${esc(e.b)}</span>${e.st?`<div style="width:100%">${BTN(dn,fl,d,e.i)}</div>`:""}</div>`}).join("");
+return`<h2>Programme d’aujourd’hui · ${WF[d]}</h2><div class="card">${slp(d,1)}${rows||'<div class="row"><span class="mu">Aucune séance prévue aujourd’hui.</span></div>'}${slp(d,0)}</div>`}
+const _home=H.home;H.home=()=>{const h=_home();return h.slice(0,h.indexOf("</h1>")+5)+todayProg()+h.slice(h.indexOf("<h2>Sauvegarde</h2>"))};
 render();
 </script>
 <script>["gesturestart","gesturechange","gestureend"].forEach(e=>document.addEventListener(e,x=>x.preventDefault()));</script>
